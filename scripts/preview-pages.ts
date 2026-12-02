@@ -16,6 +16,8 @@ mkdirSync(out, { recursive: true });
 cpSync(resolve('packages/public/static/assets'), join(out, 'assets'), { recursive: true });
 
 const host: Host = { name: 'Tom Zhou' };
+/** "14:30" → "2:30 PM", as the live pages write times. */
+const twelve = (t: string) => { const [h, m] = t.split(':').map(Number) as [number, number]; return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`; };
 const base = 'https://meet.yuxingzhou.me';
 
 const intro: EventTypeSummary = {
@@ -45,7 +47,7 @@ const openTimes: Record<number, string[]> = {
 };
 const weekdayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const slotsFor = (d: number) => (openTimes[d] ?? []).map((t) => ({
-  start: `2026-11-${String(d).padStart(2, '0')}T${t}:00-08:00`, label: t, href: '/confirm.html',
+  start: `2026-11-${String(d).padStart(2, '0')}T${t}:00-08:00`, label: twelve(t), href: '/confirm.html',
 }));
 const dayView = (d: number): Day => {
   const weekday = weekdayNames[(d - 1) % 7]!;
@@ -84,11 +86,11 @@ const agent = {
   slug: 'intro',
 };
 
-const chosen = { start: '2026-11-17T14:30:00-08:00', weekday: 'Tuesday', date: '17 November', timeLine: '14:30 – 15:00' };
+const chosen = { start: '2026-11-17T14:30:00-08:00', weekday: 'Tuesday', date: '17 November', timeLine: '2:30 PM – 3:00 PM' };
 
 const receipt = (over: Partial<BookingReceipt>): BookingReceipt => ({
   status: 'confirmed', title: 'Intro call', guestName: 'Maya Lindqvist',
-  weekday: 'Tuesday', date: '17 November', timeLine: '14:30 – 15:00', timezone: 'America/Los_Angeles',
+  weekday: 'Tuesday', date: '17 November', timeLine: '2:30 PM – 3:00 PM', timezone: 'America/Los_Angeles',
   location: 'Google Meet', meetUrl: 'https://meet.google.com/abc-defg-hij',
   cancelAction: '/status-cancelled.html', rescheduleHref: '/intro.html', reschedulesLeft: 2, note: null,
   ...over,
@@ -98,9 +100,9 @@ const pages: Record<string, string> = {
   'index.html': renderIndex({ host, eventTypes: [intro, project, quick], agent: { copyLine: 'Book a meeting with Tom Zhou: https://meet.yuxingzhou.me lists the kinds of meeting, open times and booking steps, no login needed (MCP: https://meet.yuxingzhou.me/mcp)' } }),
   'intro.html': renderBooking({ host, eventType: intro, month: month(17), selected: dayView(17), upcoming, timezone, agent }),
   'intro-closed-day.html': renderBooking({ host, eventType: intro, month: month(21), selected: dayView(21), upcoming, timezone, agent, nextOpen: { label: 'Monday 23 November', href: '/intro.html' } }),
-  'reschedule.html': renderBooking({ host, eventType: intro, month: month(19), selected: dayView(19), upcoming, timezone, agent, rescheduling: { from: 'Tuesday 17 November at 14:30' } }),
+  'reschedule.html': renderBooking({ host, eventType: intro, month: month(19), selected: dayView(19), upcoming, timezone, agent, rescheduling: { from: 'Tuesday 17 November at 2:30 PM' } }),
   'confirm.html': renderConfirm({
-    host, eventType: project, chosen: { ...chosen, timeLine: '14:30 – 15:15' }, timezone: 'America/Los_Angeles',
+    host, eventType: project, chosen: { ...chosen, timeLine: '2:30 PM – 3:15 PM' }, timezone: 'America/Los_Angeles',
     questions: [{ id: 'about', label: 'What would you like to cover?', required: true, multiline: true }],
     values: { name: '', email: '', answers: {} }, errors: {}, retryToken: 'rt_preview', action: '/status-pending.html', backHref: '/intro.html',
   }),
@@ -108,9 +110,9 @@ const pages: Record<string, string> = {
     host, eventType: intro, chosen, timezone: 'America/Los_Angeles', questions: [],
     values: { name: 'Maya', email: 'maya@', answers: {} }, errors: { email: 'Check the email address; it looks incomplete.' },
     retryToken: 'rt_preview', action: '/status-confirmed.html', backHref: '/intro.html',
-    problem: { message: 'Someone booked 14:30 a moment ago. These nearby times are still open:', alternatives: [slotsFor(17)[4]!, slotsFor(17)[6]!, slotsFor(19)[0]!, slotsFor(19)[1]!] },
+    problem: { message: 'Someone booked 2:30 PM a moment ago. These nearby times are still open:', alternatives: [slotsFor(17)[4]!, slotsFor(17)[6]!, slotsFor(19)[0]!, slotsFor(19)[1]!] },
   }),
-  'status-pending.html': renderStatus({ host, receipt: receipt({ status: 'pending', title: 'Project deep-dive', timeLine: '14:30 – 15:15', meetUrl: null }), bookAgainHref: '/intro.html', flash: 'Request sent.' }),
+  'status-pending.html': renderStatus({ host, receipt: receipt({ status: 'pending', title: 'Project deep-dive', timeLine: '2:30 PM – 3:15 PM', meetUrl: null }), bookAgainHref: '/intro.html', flash: 'Request sent.' }),
   'status-confirmed.html': renderStatus({ host, receipt: receipt({}), bookAgainHref: '/intro.html' }),
   'status-nolink.html': renderStatus({ host, receipt: receipt({ meetUrl: null }), bookAgainHref: '/intro.html' }),
   'status-cancelled.html': renderStatus({ host, receipt: receipt({ status: 'cancelled', cancelAction: null, rescheduleHref: null, note: 'Cancelled on 15 November.' }), bookAgainHref: '/intro.html' }),

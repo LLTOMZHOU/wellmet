@@ -50,6 +50,18 @@ describe('a visitor booking through the pages, with no JavaScript', () => {
     expect(html).toContain('meet.example/mcp');
   });
 
+  it('writes times with AM/PM, so a guest far from the host cannot misread them', async () => {
+    const w = await world();
+    // Tom's 9–5 in Los Angeles lands in a London visitor's evening and after midnight.
+    const html = await (await w.get('/intro?tz=Europe/London')).text();
+    const labels = [...html.matchAll(/<ul class="upcoming__times">(.*?)<\/ul>/gs)].flatMap((m) => [...m[1]!.matchAll(/>([^<>]+)<\/a>/g)].map((x) => x[1]!));
+    expect(labels.length).toBeGreaterThan(5);
+    for (const label of labels) expect(label).toMatch(/^(1[0-2]|[1-9]):[0-5]\d (AM|PM)$/);
+    expect(labels).toContain('5:00 PM');
+    expect(labels.some((l) => l.endsWith(' AM'))).toBe(true);
+    expect(html).toContain('<span class="time__ampm"> PM</span>');
+  });
+
   it('puts every open day of the month on the page, so a date click needs no request', async () => {
     const w = await world();
     const html = await (await w.get('/intro?tz=America/Los_Angeles')).text();

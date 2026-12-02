@@ -84,7 +84,9 @@ function calendar(month: Month): SafeHtml {
 }
 
 function timeLink(slot: Slot, extraClass = ''): SafeHtml {
-  return html`<li><a class="time${extraClass}" href="${slot.href}" data-start="${slot.start}"><span class="time__label">${slot.label}</span><span class="time__go">Book</span></a></li>`;
+  // The label reads "3:00 AM"; the tile sets AM/PM smaller beside the big digits.
+  const [digits, meridiem] = slot.label.split(' ');
+  return html`<li><a class="time${extraClass}" href="${slot.href}" data-start="${slot.start}"><span class="time__label">${digits}${meridiem ? html`<span class="time__ampm"> ${meridiem}</span>` : ''}</span><span class="time__go">Book</span></a></li>`;
 }
 
 function agentNote(agent: AgentInfo): SafeHtml {

@@ -8,7 +8,12 @@ export const zoned = (iso: string | number, tz: string) =>
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
-export const hhmm = (z: Temporal.ZonedDateTime) => `${String(z.hour).padStart(2, '0')}:${String(z.minute).padStart(2, '0')}`;
+/**
+ * "3:00 AM", "12:30 PM". A 12-hour clock with AM/PM, so a guest whose times land
+ * at night can't misread "03:00" as an afternoon slot.
+ */
+export const clock = (z: Temporal.ZonedDateTime) =>
+  `${z.hour % 12 || 12}:${String(z.minute).padStart(2, '0')} ${z.hour < 12 ? 'AM' : 'PM'}`;
 export const weekdayLong = (d: Temporal.PlainDate | Temporal.ZonedDateTime) => WEEKDAYS[d.dayOfWeek - 1]!;
 export const weekdayShort = (d: Temporal.PlainDate | Temporal.ZonedDateTime) => weekdayLong(d).slice(0, 3);
 export const dayMonth = (d: Temporal.PlainDate | Temporal.ZonedDateTime) => `${d.day} ${MONTHS[d.month - 1]}`;

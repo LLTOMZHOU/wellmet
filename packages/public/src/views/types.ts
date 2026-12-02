@@ -24,7 +24,7 @@ export interface EventTypeSummary {
 export interface Slot {
   /** ISO-8601 with offset, as an agent would send it back. */
   start: string;
-  /** "14:30" in the visitor's timezone. */
+  /** "2:30 PM" in the visitor's timezone. */
   label: string;
   href: string;
 }

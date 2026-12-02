@@ -4,7 +4,7 @@ import { serveMcp } from '@wellmet/contracts/mcp';
 import { renderBooking, renderConfirm, renderIndex, renderMessage, renderMoveConfirm, renderPrivacy, renderStatus } from './views/pages.ts';
 import type { BookingReceipt, CalendarDate, Day, EventTypeSummary, FieldErrors, Slot } from './views/types.ts';
 import { STATUS, type Config, type PublicCore } from './core.ts';
-import { TIMEZONE_CHOICES, dayMonth, hhmm, isoWithOffset, monthBounds, monthLabel, monthShort, validTimeZone, weekdayLong, weekdayShort, zoned } from './time.ts';
+import { TIMEZONE_CHOICES, dayMonth, clock, isoWithOffset, monthBounds, monthLabel, monthShort, validTimeZone, weekdayLong, weekdayShort, zoned } from './time.ts';
 import { publicServer } from './agent.ts';
 import { openApiDocument, serveApi } from './api.ts';
 
@@ -153,7 +153,7 @@ async function bookingPage(request: Request, deps: RouteDeps, slug: string): Pro
     const b = await deps.core.getBooking(reschedule);
     if (!b.ok || !b.value.can_reschedule) return htmlResponse(renderMessage({ title: 'Can\'t move this booking', message: b.ok ? 'This booking can no longer be moved.' : b.error.message }), 400);
     const z = zoned(b.value.start, tz);
-    rescheduling = { from: `${weekdayLong(z)} ${dayMonth(z)} at ${hhmm(z)}` };
+    rescheduling = { from: `${weekdayLong(z)} ${dayMonth(z)} at ${clock(z)}` };
   }
 
   const now = Date.now();
@@ -200,7 +200,7 @@ async function bookingPage(request: Request, deps: RouteDeps, slug: string): Pro
     const z = zoned(s.start, tz);
     const key = z.toPlainDate().toString();
     const list = byDate.get(key) ?? [];
-    if (!list.some((x) => x.start === s.start)) list.push({ start: s.start, label: hhmm(z), href: slotHref(s) });
+    if (!list.some((x) => x.start === s.start)) list.push({ start: s.start, label: clock(z), href: slotHref(s) });
     byDate.set(key, list);
   }
   const dayView = (date: Temporal.PlainDate): Day => ({
@@ -276,7 +276,7 @@ async function bookingPage(request: Request, deps: RouteDeps, slug: string): Pro
 function chosenFor(startIso: string, lengthMin: number, tz: string) {
   const z = zoned(startIso, tz);
   const end = z.add({ minutes: lengthMin });
-  return { start: isoWithOffset(z), weekday: weekdayLong(z), date: dayMonth(z), timeLine: `${hhmm(z)} – ${hhmm(end)}` };
+  return { start: isoWithOffset(z), weekday: weekdayLong(z), date: dayMonth(z), timeLine: `${clock(z)} – ${clock(end)}` };
 }
 
 async function confirmGet(request: Request, deps: RouteDeps, slug: string, state?: { values: { name: string; email: string; answers: Record<string, string> }; errors: FieldErrors; problem?: { message: string; alternatives: Slot[] } }): Promise<Response> {
@@ -342,7 +342,7 @@ async function confirmPost(request: Request, deps: RouteDeps, slug: string): Pro
     const tz = String(form.get('timezone') ?? 'UTC');
     const alternatives = ((r.error.details?.alternatives as number[] | undefined) ?? []).map((ms) => {
       const z = zoned(ms, validTimeZone(tz) ? tz : 'UTC');
-      return { start: new Date(ms).toISOString(), label: `${weekdayShort(z)} ${hhmm(z)}`, href: `/${slug}/book?${new URLSearchParams({ start: isoWithOffset(z), ...(length ? { length: String(length) } : {}) })}` };
+      return { start: new Date(ms).toISOString(), label: `${weekdayShort(z)} ${clock(z)}`, href: `/${slug}/book?${new URLSearchParams({ start: isoWithOffset(z), ...(length ? { length: String(length) } : {}) })}` };
     });
     return retry({ message: r.error.message, alternatives });
   }
@@ -359,7 +359,7 @@ function receiptFor(b: GuestBooking, tz: string): BookingReceipt {
     guestName: b.guest_name,
     weekday: weekdayLong(z),
     date: dayMonth(z),
-    timeLine: `${hhmm(z)} – ${hhmm(end)}`,
+    timeLine: `${clock(z)} – ${clock(end)}`,
     timezone: tz,
     location: b.location,
     meetUrl: b.meeting_url,
